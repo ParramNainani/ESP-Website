@@ -82,3 +82,13 @@
 .module-constraint-legend .legend-item {
     margin-left: 12px;
 }
+
+/* Modules that are currently inactive based on start_date and end_date */
+.connectedSortable li.module-disabled {
+    background-color: #f7f7f7;
+    border-color: #ddd;
+    color: #999;
+}
+.connectedSortable li.module-disabled input[type="text"] {
+    color: #999;
+}

@@ -574,6 +574,22 @@ class AdminCore(ProgramModuleObj, CoreModule):
             learn_not_req = [mod for mod in request.POST.get("learn_not_req", "").split(",") if mod]
             teach_req = [mod for mod in request.POST.get("teach_req", "").split(",") if mod]
             teach_not_req = [mod for mod in request.POST.get("teach_not_req", "").split(",") if mod]
+            from django.forms import DateTimeField
+            from django.core.exceptions import ValidationError
+            dt_field = DateTimeField(required=False)
+
+            def update_pmo_dates(pmo_obj, req, m_id):
+                if f"{m_id}_start" in req.POST:
+                    try:
+                        pmo_obj.start_date = dt_field.clean(req.POST.get(f"{m_id}_start"))
+                    except ValidationError:
+                        pass
+                if f"{m_id}_end" in req.POST:
+                    try:
+                        pmo_obj.end_date = dt_field.clean(req.POST.get(f"{m_id}_end"))
+                    except ValidationError:
+                        pass
+
             # Set student registration module sequence and requiredness
             # Also set requirement labels and link title overrides if supplied
             seq = 12 # In case there are other modules that aren't steps and should be earlier
@@ -584,6 +600,7 @@ class AdminCore(ProgramModuleObj, CoreModule):
                 pmo.required = True
                 pmo.required_label = request.POST.get("%s_label" % mod_id, "")
                 pmo.link_title = request.POST.get("%s_link_title" % mod_id, "")
+                update_pmo_dates(pmo, request, mod_id)
                 pmo.save()
             for mod_id in learn_not_req:
                 pmo = ProgramModuleObj.objects.get(id=mod_id)
@@ -592,6 +609,7 @@ class AdminCore(ProgramModuleObj, CoreModule):
                 pmo.required = False
                 pmo.required_label = request.POST.get("%s_label" % mod_id, "")
                 pmo.link_title = request.POST.get("%s_link_title" % mod_id, "")
+                update_pmo_dates(pmo, request, mod_id)
                 pmo.save()
             # Set teacher registration module sequence and requiredness
             seq = 12 # In case there are other modules that aren't steps and should be earlier
@@ -602,6 +620,7 @@ class AdminCore(ProgramModuleObj, CoreModule):
                 pmo.required = True
                 pmo.required_label = request.POST.get("%s_label" % mod_id, "")
                 pmo.link_title = request.POST.get("%s_link_title" % mod_id, "")
+                update_pmo_dates(pmo, request, mod_id)
                 pmo.save()
             for mod_id in teach_not_req:
                 pmo = ProgramModuleObj.objects.get(id=mod_id)
@@ -610,6 +629,7 @@ class AdminCore(ProgramModuleObj, CoreModule):
                 pmo.required = False
                 pmo.required_label = request.POST.get("%s_label" % mod_id, "")
                 pmo.link_title = request.POST.get("%s_link_title" % mod_id, "")
+                update_pmo_dates(pmo, request, mod_id)
                 pmo.save()
             # Override some settings that shouldn't be changed
             # Profile modules should always be required and always first
@@ -617,6 +637,8 @@ class AdminCore(ProgramModuleObj, CoreModule):
             for pmo in pmos:
                 pmo.seq = 0
                 pmo.required = True
+                pmo.start_date = None
+                pmo.end_date = None
                 pmo.save()
             # Credit card modules should never be required and always be after everything except confirm reg
             pmos = ProgramModuleObj.objects.filter(program = prog, module__handler__contains = "CreditCardModule_")
@@ -634,16 +656,22 @@ class AdminCore(ProgramModuleObj, CoreModule):
             pmos = ProgramModuleObj.objects.filter(program = prog, module__handler = "AvailabilityModule")
             for pmo in pmos:
                 pmo.required = True
+                pmo.start_date = None
+                pmo.end_date = None
                 pmo.save()
             # The acknowledgment modules should always be required
             pmos = ProgramModuleObj.objects.filter(program = prog, module__handler__contains = "AcknowledgementModule")
             for pmo in pmos:
                 pmo.required = True
+                pmo.start_date = None
+                pmo.end_date = None
                 pmo.save()
             # The two phase lottery module should always be required
             pmos = ProgramModuleObj.objects.filter(program = prog, module__handler = "StudentRegTwoPhase")
             for pmo in pmos:
                 pmo.required = True
+                pmo.start_date = None
+                pmo.end_date = None
                 pmo.save()
 
         learn_modules = [mod for mod in prog.getModules(tl = 'learn') if mod.inModulesList()]

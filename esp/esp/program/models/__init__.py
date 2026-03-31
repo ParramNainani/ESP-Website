@@ -1196,9 +1196,12 @@ class Program(models.Model, CustomFormsLinkModel):
         return li_types
 
     @cache_function
-    def getModules_cached(self, tl = None, old_prog = None):
+    def getModules_cached(self, tl = None, old_prog = None, valid_only = None):
         """ Gets a list of modules for this program. """
         from esp.program.modules import base
+
+        if valid_only is None:
+            valid_only = (tl in ['learn', 'teach'])
 
         if tl:
             modules =  [ base.ProgramModuleObj.getFromProgModule(self, module)
@@ -1206,6 +1209,9 @@ class Program(models.Model, CustomFormsLinkModel):
         else:
             modules =  [ base.ProgramModuleObj.getFromProgModule(self, module, old_prog)
                  for module in self.program_modules.all()]
+
+        if valid_only:
+            modules = [m for m in modules if m.is_valid()]
 
         modules.sort(key=lambda m: m.seq)
         return modules
@@ -1217,9 +1223,9 @@ class Program(models.Model, CustomFormsLinkModel):
     getModules_cached.depend_on_row('modules.ClassRegModuleInfo', lambda modinfo: {'self': modinfo.program})
     getModules_cached.depend_on_row('modules.StudentClassRegModuleInfo', lambda modinfo: {'self': modinfo.program})
 
-    def getModules(self, user = None, tl = None, old_prog = None):
+    def getModules(self, user = None, tl = None, old_prog = None, valid_only = None):
         """ Gets modules for this program, optionally attaching a user. """
-        modules = self.getModules_cached(tl, old_prog)
+        modules = self.getModules_cached(tl, old_prog, valid_only)
         if user:
             for module in modules:
                 module.user = user

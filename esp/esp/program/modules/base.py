@@ -57,6 +57,7 @@ from django.template import TemplateDoesNotExist
 from django.core.exceptions import ImproperlyConfigured
 from esp.middleware import ESPError
 from esp.middleware.threadlocalrequest import get_current_request
+from esp.utils.expirable_model import ExpirableModel
 
 def _login_redirect(request):
     return HttpResponseRedirect(
@@ -69,7 +70,7 @@ class CoreModule(object):
     """
     pass
 
-class ProgramModuleObj(models.Model):
+class ProgramModuleObj(ExpirableModel):
     program  = models.ForeignKey(Program, on_delete=models.CASCADE)
     module   = models.ForeignKey(ProgramModule, on_delete=models.CASCADE)
     seq      = models.IntegerField()
